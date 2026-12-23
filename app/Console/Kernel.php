@@ -16,6 +16,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('send:amc-cronjob')->dailyAt('07:00'); // example: run daily at 7 AM
         $schedule->command('send:service-cronjob')->dailyAt('07:00'); // example: run daily at 7 AM
         $schedule->command('backup:daily-db')->dailyAt('01:00');
+        $schedule->command('send:lead-followup')->dailyAt('08:00')->withoutOverlapping(); // N+2, N+5, N+10 lead messages
     }
 
     /**
