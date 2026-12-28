@@ -44,6 +44,9 @@
                 </ul> <!--end::Start Navbar Links--> <!--begin::End Navbar Links-->
 
                 <ul class="navbar-nav ms-auto"> <!--begin::Navbar Search-->
+                    <a href="{{ route('admin.clear-cache') }}" class="btn btn-outline-danger mr-2"
+                        onclick="return confirm('Clear all application cache?')">Clear Cache &nbsp;<i
+                            class="nav-icon bi bi-trash"></i></a>
                     <a href="{{ route('admin.logout') }}" class="btn btn-outline-primary">Logout &nbsp;<i
                             class="nav-icon bi bi-box-arrow-in-right"></i></a>
                 </ul> <!--end::End Navbar Links-->

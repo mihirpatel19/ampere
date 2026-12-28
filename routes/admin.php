@@ -16,6 +16,7 @@ Route::prefix("admin")->group(function () {
     Route::middleware(['auth:admin'])->group(function () {
         Route::get('dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
         Route::get('logout', [LoginController::class, 'adminLogout'])->name('admin.logout');
+        Route::get('clear-cache', [AdminController::class, 'clearCache'])->name('admin.clear-cache');
 
         Route::get('users', [AdminController::class, 'userList'])->name('admin.users');
         Route::get('edit-user/{id}', [AdminController::class, 'editUser'])->name('admin.edit-user');

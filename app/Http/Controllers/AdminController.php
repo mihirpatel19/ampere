@@ -6,6 +6,7 @@ use App\Models\Module;
 use App\Models\User;
 use App\Models\UserRight;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Yajra\DataTables\Facades\DataTables;
 
 class AdminController extends Controller
@@ -13,6 +14,19 @@ class AdminController extends Controller
     function dashboard()
     {
         return view("admin.dashboard");
+    }
+
+    function clearCache()
+    {
+        try {
+            Artisan::call('optimize:clear');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('admin.dashboard')->with('error', 'Unable to clear cache.');
+        }
+
+        return redirect()->route('admin.dashboard')->with('success', 'Cache cleared successfully.');
     }
 
     function modules(Request $request)
