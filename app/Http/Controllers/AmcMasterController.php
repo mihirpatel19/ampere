@@ -27,7 +27,7 @@ class AmcMasterController extends Controller
     {
 
         if ($request->ajax()) {
-            $amcMasterList = AmcMaster::with('vehicle')->select('amc_masters.*')->orderBy('amc_end_date');
+            $amcMasterList = AmcMaster::with(['vehicle', 'soldBy'])->select('amc_masters.*')->orderBy('amc_end_date');
 
             if ($request->action_type != 'report') {
                 //default list
@@ -77,6 +77,9 @@ class AmcMasterController extends Controller
                                 ->orWhere('amc_masters.contact_number', 'like', "%{$keyword}%")
                                 ->orWhere('amc_masters.chassis_number', 'like', "%{$keyword}%")
                                 ->orWhere('amc_masters.vehicle_number', 'like', "%{$keyword}%")
+                                ->orWhereHas('soldBy', function ($user) use ($keyword) {
+                                    $user->where('user_name', 'like', "%{$keyword}%");
+                                })
                                 ->orWhereRaw("DATE_FORMAT(amc_masters.amc_start_date, '%d-%m-%Y') LIKE ?", ["%{$keyword}%"])
                                 ->orWhereRaw("DATE_FORMAT(amc_masters.amc_end_date, '%d-%m-%Y') LIKE ?", ["%{$keyword}%"]);
 
@@ -155,6 +158,9 @@ class AmcMasterController extends Controller
                 })->addColumn('vehicle_data', function ($row) {
                     return $row->chassis_number . "<br>" . $row->vehicle_number;
                 })
+                ->addColumn('sold_by_name', function ($row) {
+                    return $row->soldBy->user_name ?? '-';
+                })
                 ->addColumn('display_status', function ($row) {
                     $class = 'warning';
                     $serviceData = ServiceDetail::query()->where('status', 1)->where('inquiry_flag', 2)->where('inquiry_id', '!=', 0)->where('amc_id', $row->id)->orderBy('service_date', 'ASC')->first();
@@ -226,7 +232,8 @@ class AmcMasterController extends Controller
         $paymentTypeArray = $this->paymentTypeArray;
         $amcDisplayNumber = AmcMaster::select('amc_display_number')->orderBy('id', 'DESC')->first() ?? 0;
         $amcDisplayNumber = $amcDisplayNumber ? $amcDisplayNumber->amc_display_number + 1 : 1;
-        return view('add-update-amc-master')->with(compact('vehicle', 'vehicleTypeArray', 'paymentTypeArray', 'amcDisplayNumber'));
+        $soldByUsers = User::orderBy('user_name')->pluck('user_name', 'id');
+        return view('add-update-amc-master')->with(compact('vehicle', 'vehicleTypeArray', 'paymentTypeArray', 'amcDisplayNumber', 'soldByUsers'));
     }
 
     /**
@@ -237,7 +244,7 @@ class AmcMasterController extends Controller
 
         $data = $request->all();
         $data['amc_start_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_start_date);
-        $data['amc_end_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_end_date);
+        $data['amc_end_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_end_date) ?: null;
         $data['renew_status'] = $this->getArrayIdByName($this->statusArray, 'New');
         $data['amc_type'] = '2'; // paid serive
         $amcMaster = AmcMaster::create($data);
@@ -486,7 +493,14 @@ class AmcMasterController extends Controller
                 $amcPackageMaster[$value->id] = $value->service_count . ' Services';
             }
         }
-        return view('add-update-amc-master')->with(compact('amcMaster',  'vehicle',  'vehicleTypeArray', 'paymentTypeArray', 'amcDisplayNumber', 'amcPackageMaster'));
+        // Keep the saved seller in the list even if that user was deleted later, so an update does not clear it
+        $soldByUsers = User::withTrashed()
+            ->where(function ($query) use ($amcMaster) {
+                $query->whereNull('deleted_at')->orWhere('id', $amcMaster->sold_by_id);
+            })
+            ->orderBy('user_name')
+            ->pluck('user_name', 'id');
+        return view('add-update-amc-master')->with(compact('amcMaster',  'vehicle',  'vehicleTypeArray', 'paymentTypeArray', 'amcDisplayNumber', 'amcPackageMaster', 'soldByUsers'));
     }
 
     /**
@@ -496,7 +510,7 @@ class AmcMasterController extends Controller
     {
         $data = $request->all();
         $data['amc_start_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_start_date);
-        $data['amc_end_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_end_date);
+        $data['amc_end_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_end_date) ?: null;
         $data['renew_status'] = $this->getArrayIdByName($this->statusArray, 'New');
 
         $amcMaster = AmcMaster::find($id);
@@ -725,7 +739,7 @@ class AmcMasterController extends Controller
         $data = $request->all();
 
         $data['amc_start_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_start_date);
-        $data['amc_end_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_end_date);
+        $data['amc_end_date'] = $this->formatDateTime('Y-m-d H:i:s', $request->amc_end_date) ?: null;
         $data['renew_status'] = $this->getArrayIdByName($this->statusArray, 'New');
         $data['amc_type'] = '2'; // paid serive
         $amcMaster = AmcMaster::create($data);
@@ -992,7 +1006,7 @@ class AmcMasterController extends Controller
     {
 
         if ($request->ajax()) {
-            $amcMasterList = AmcMaster::query()->where('status', $this->getArrayIdByName($this->statusArray, 'Deactive'))->Where('renew_status', $this->getArrayIdByName($this->statusArray, 'New'))->orderBy('amc_end_date');
+            $amcMasterList = AmcMaster::with('soldBy')->where('status', $this->getArrayIdByName($this->statusArray, 'Deactive'))->Where('renew_status', $this->getArrayIdByName($this->statusArray, 'New'))->orderBy('amc_end_date');
 
             // if ($request->action_type != 'report') {
             //     //default list
@@ -1042,6 +1056,9 @@ class AmcMasterController extends Controller
                                 ->orWhere('amc_masters.contact_number', 'like', "%{$keyword}%")
                                 ->orWhere('amc_masters.chassis_number', 'like', "%{$keyword}%")
                                 ->orWhere('amc_masters.vehicle_number', 'like', "%{$keyword}%")
+                                ->orWhereHas('soldBy', function ($user) use ($keyword) {
+                                    $user->where('user_name', 'like', "%{$keyword}%");
+                                })
                                 ->orWhereRaw("DATE_FORMAT(amc_masters.amc_start_date, '%d-%m-%Y') LIKE ?", ["%{$keyword}%"])
                                 ->orWhereRaw("DATE_FORMAT(amc_masters.amc_end_date, '%d-%m-%Y') LIKE ?", ["%{$keyword}%"]);
 
@@ -1116,6 +1133,9 @@ class AmcMasterController extends Controller
                     return $this->getArrayNameById($this->vehicleTypeArray, $row->vehicle_type) . '<br>' . $vehicleName;
                 })->addColumn('vehicle_data', function ($row) {
                     return $row->chassis_number . "<br>" . $row->vehicle_number;
+                })
+                ->addColumn('sold_by_name', function ($row) {
+                    return $row->soldBy->user_name ?? '';
                 })
                 ->addColumn('display_status', function ($row) {
                     $class = 'warning';

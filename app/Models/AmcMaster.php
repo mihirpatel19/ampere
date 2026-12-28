@@ -42,6 +42,7 @@ class AmcMaster extends Model
         'amc_start_km',
         'payment_type',
         'transaction_details',
+        'sold_by_id',
         'no_of_service',
         'status',
         'renew_status',
@@ -74,6 +75,12 @@ class AmcMaster extends Model
     function vehicle()
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_master_id', 'id');
+    }
+
+    // Includes deleted users so old AMCs still show who sold them
+    function soldBy()
+    {
+        return $this->belongsTo(User::class, 'sold_by_id', 'id')->withTrashed();
     }
 
     function getDisplayAmcStartDateAttribute()

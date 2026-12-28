@@ -30,6 +30,31 @@
         .light-red {
             background-color: #f8d7da !important;
         }
+
+        /* Single Select2 dropdowns: match the size and border of .form-control */
+        .select2-container--default .select2-selection--single {
+            height: calc(1.5em + .75rem + 2px);
+            border: 1px solid #ced4da;
+            border-radius: .25rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding: .375rem 2rem .375rem .75rem;
+            color: #495057;
+            line-height: 1.5;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            top: 0;
+            right: .5rem;
+            height: 100%;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--single,
+        .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 .2rem rgba(0, 123, 255, .25);
+        }
     </style>
     @yield('css')
 </head>

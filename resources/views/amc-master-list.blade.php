@@ -141,6 +141,7 @@
                                             <th style="text-align: left;">Contract Date </th>
                                             <th style="text-align: left;">Vehicle Model</th>
                                             <th style="text-align: left;">Vehicle Data</th>
+                                            <th style="text-align: left;">Sold By</th>
                                             <th style="text-align: left;">Status</th>
                                             <th style="text-align: left;">Action</th>
                                         </tr>
@@ -400,6 +401,12 @@
                         data: 'vehicle_data',
                         name: 'vehicle_data',
                         searchable: true,
+                        orderable: false
+                    },
+                    {
+                        data: 'sold_by_name',
+                        name: 'sold_by_name',
+                        searchable: false,
                         orderable: false
                     },
                     {

@@ -47,7 +47,7 @@
                                     <div class="col-md-3">
                                         <div class="form-group">
                                             <label>Vehicle Type</label>
-                                            <select class="form-select" name="vehicle_type" id="vehicle_type">
+                                            <select class="form-select select2" name="vehicle_type" id="vehicle_type" style="width: 100%;">
                                                 <option value="">Select Vehicle Type</option>
                                                 @forelse (@$vehicleTypeArray as $key => $value)
                                                     <option value="{{ $key }}"
@@ -64,7 +64,7 @@
                                         <div class="form-group">
                                             <label>Vehicle</label>
 
-                                            <select class="form-select" name="vehicle_master_id" id="vehicle_master_id">
+                                            <select class="form-select select2" name="vehicle_master_id" id="vehicle_master_id" style="width: 100%;">
                                                 <option value="">Select Vehicle</option>
                                                 @forelse (@$vehicle as $key => $value)
                                                     <option value="{{ $key }}"
@@ -80,7 +80,7 @@
                                     <div class="col-md-3">
                                         <div class="form-group">
                                             <label>Package Type</label>
-                                            <select class="form-select" name="amc_package_type_id" id="amc_package_type_id">
+                                            <select class="form-select select2" name="amc_package_type_id" id="amc_package_type_id" style="width: 100%;">
                                                 <option value="">Select Package</option>
                                             </select>
                                         </div>
@@ -154,7 +154,7 @@
                                     <div class="col-md-3">
                                         <div class="form-group">
                                             <label>Payment Type</label>
-                                            <select class="form-select" name="payment_type" id="payment_type">
+                                            <select class="form-select select2" name="payment_type" id="payment_type" style="width: 100%;">
                                                 <option value="">Select Payment Type</option>
                                                 @forelse (@$paymentTypeArray as $key => $value)
                                                     <option value="{{ $key }}"
@@ -186,6 +186,19 @@
                                             <input type="text" class="form-control" id="transaction_details"
                                                 placeholder="Transaction Details" name="transaction_details"
                                                 value="{{ old('name', $amcMaster->transaction_details ?? '') }}">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label>Sold by</label>
+                                            <select class="form-select select2" name="sold_by_id" id="sold_by_id" style="width: 100%;">
+                                                <option value="">Select Sold by</option>
+                                                @foreach ($soldByUsers as $key => $value)
+                                                    <option value="{{ $key }}"
+                                                        {{ @$amcMaster && $key == $amcMaster->sold_by_id ? 'selected' : '' }}>
+                                                        {{ $value }}</option>
+                                                @endforeach
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
@@ -346,17 +359,17 @@
                 isValid = false;
             }
             if (vehicle_type === '') {
-                $('#vehicle_type').after(
+                $('#vehicle_type').next('.select2').after(
                     '<small class="error-message text-danger">Please select a vehicle type.</small>');
                 isValid = false;
             }
             if (vehicle_master_id === '') {
-                $('#vehicle_master_id').after(
+                $('#vehicle_master_id').next('.select2').after(
                     '<small class="error-message text-danger">Please select a vehicle.</small>');
                 isValid = false;
             }
-            if (amc_package_type_id === '') {
-                $('#amc_package_type_id').after(
+            if (!amc_package_type_id) {
+                $('#amc_package_type_id').next('.select2').after(
                     '<small class="error-message text-danger">Please select package.</small>');
                 isValid = false;
             }
@@ -383,7 +396,7 @@
             }
 
             if (payment_type === '') {
-                $('#payment_type').after(
+                $('#payment_type').next('.select2').after(
                     '<small class="error-message text-danger">Please select payment type.</small>');
                 isValid = false;
             }
@@ -401,26 +414,31 @@
         });
 
 
+        // A native form reset does not reach Select2, flatpickr or the loaded packages, so restore them here
+        $('form[name="amcMasterForm"]').on('reset', function() {
+            setTimeout(() => {
+                const startPicker = $('#amc_start_date')[0]._flatpickr;
+                startPicker.setDate(startPicker.selectedDates[0]);
+                $('#amc_package_type_id').html('<option value="">Select Package</option>').trigger('change');
+                $(this).find('.select2-hidden-accessible').trigger('change.select2');
+                if ($('#vehicle_master_id').val()) {
+                    $('#vehicle_master_id').trigger('change');
+                }
+            });
+        });
+
+        // Use the flatpickr dates, not the input text: the text is d-m-Y on add but Y-m-d on update
         function calculateAmcEndDate() {
-            let timePeriod = parseInt($('#amc_package_type_id option:selected').data('time-period'));
-            let startDateStr = $('#amc_start_date').val();
+            const timePeriod = parseInt($('#amc_package_type_id option:selected').data('time-period'));
+            const startDate = $('#amc_start_date')[0]._flatpickr?.selectedDates[0];
+            const endPicker = $('#amc_end_date')[0]._flatpickr;
 
-            if (timePeriod && startDateStr) {
-                let [day, month, year] = startDateStr.split('-');
-                let startDate = new Date(`${year}-${month}-${day}`);
+            if (!endPicker) return;
 
-                if (isNaN(startDate.getTime())) return;
-
-                let endDate = new Date(startDate.setMonth(startDate.getMonth() + timePeriod));
-
-                // Format as dd-mm-yyyy
-                let formatted = ("0" + endDate.getDate()).slice(-2) + "-" +
-                    ("0" + (endDate.getMonth() + 1)).slice(-2) + "-" +
-                    endDate.getFullYear();
-
-                $('#amc_end_date').val(formatted);
+            if (timePeriod && startDate) {
+                endPicker.setDate(moment(startDate).add(timePeriod, 'months').toDate());
             } else {
-                $('#amc_end_date').val('');
+                endPicker.clear();
             }
         }
 
@@ -433,7 +451,7 @@
             } else {
                 $('#amc_start_date').removeAttr('max');
             }
-            $('#amc_basic_price').val(amount);
+            $('#amc_basic_price').val(amount || '');
         });
 
         $(document).on('change', '#amc_start_date', calculateAmcEndDate);
