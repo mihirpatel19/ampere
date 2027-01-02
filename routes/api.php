@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\v1\InquiryDetailsController;
+use App\Http\Controllers\Api\v1\WappFlowInquiryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "api" middleware group. Make something great!
 |
 */
-
+Route::post('/wappflow/inquiries', [WappFlowInquiryController::class, 'store']);
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
@@ -24,5 +25,5 @@ Route::prefix('v1')->group(function () {
     Route::post('check-inquiry', [InquiryDetailsController::class, 'checkInquiry']);
     Route::post('run-artisan', [InquiryDetailsController::class, 'runArtisan']);
     Route::post('add-inquiry-web-hook', [InquiryDetailsController::class, 'addInquiryWebHook']);
-
+    
 });

@@ -31,4 +31,6 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'wappflow' => ['key' => env('WAPPFLOW_API_KEY')],
+
 ];
