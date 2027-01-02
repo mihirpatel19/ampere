@@ -21,15 +21,15 @@
 return [
     'days' => [
         2 => [
-            'template' => ['english' => 'ampere_battery_technology_day2_english_v2', 'gujarati' => 'ampere_battery_technology_day2_gujarati'],
+            'template' => ['english' => 'ampere_battery_technology_day2_english_v4', 'gujarati' => 'ampere_battery_technology_day2_gujarati_v2'],
             'params' => [],
         ],
         5 => [
-            'template' => ['english' => 'ampere_battery_life_warranty_day5_english_v2', 'gujarati' => 'ampere_battery_life_warranty_day5_gujarati_v2'],
+            'template' => ['english' => 'ampere_battery_life_warranty_day5_english_v3', 'gujarati' => 'ampere_battery_life_warranty_day5_gujarati_v3'],
             'params' => [],
         ],
         10 => [
-            'template' => ['english' => 'ampere_test_ride_followup_day10_english', 'gujarati' => 'ampere_test_ride_followup_day10_gujarati'],
+            'template' => ['english' => 'ampere_test_ride_followup_day10_english_v2', 'gujarati' => 'ampere_test_ride_followup_day10_gujarati_v2'],
             'params' => [],
         ],
     ],
